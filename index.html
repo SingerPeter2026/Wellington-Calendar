@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wellington Project Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue-bg: #B5D4F4; --blue-text: #0C447C; --blue-pill: #185FA5;
+    --green-bg: #9FE1CB; --green-text: #085041; --green-pill: #0F6E56;
+    --gray-bg: #D3D1C7; --gray-text: #444441; --gray-pill: #5F5E5A;
+    --today: #185FA5;
+    --surface: #ffffff;
+    --surface2: #f5f4f1;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text2: #6b6b67;
+    --text3: #9b9b96;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --blue-bg: #0C447C; --blue-text: #B5D4F4; --blue-pill: #85B7EB;
+      --green-bg: #085041; --green-text: #9FE1CB; --green-pill: #5DCAA5;
+      --gray-bg: #444441; --gray-text: #D3D1C7; --gray-pill: #B4B2A9;
+      --surface: #1e1e1c; --surface2: #161614;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.18);
+      --text: #f0efeb; --text2: #9b9b96; --text3: #6b6b67;
+    }
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface2);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  .page-header {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .page-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .page-title h1 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .page-title span {
+    font-size: 13px;
+    color: var(--text2);
+    font-weight: 400;
+  }
+
+  .wgtn-badge {
+    background: var(--blue-bg);
+    color: var(--blue-text);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 20px;
+    letter-spacing: 0.03em;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .refresh-info {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    background: var(--surface);
+    color: var(--text2);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: var(--surface2); color: var(--text); }
+  .btn.primary { background: var(--blue-pill); color: #fff; border-color: var(--blue-pill); }
+  .btn.primary:hover { opacity: 0.9; }
+
+  .main { padding: 20px 28px 40px; max-width: 1400px; margin: 0 auto; }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .cal-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cal-title {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    min-width: 200px;
+    text-align: center;
+    color: var(--text);
+  }
+
+  .filters {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .filter-label {
+    font-size: 12px;
+    color: var(--text3);
+    margin-right: 2px;
+  }
+
+  .filter-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border2);
+    background: none;
+    cursor: pointer;
+    color: var(--text2);
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { background: var(--surface); }
+  .filter-btn.active-bs { background: var(--blue-bg); color: var(--blue-text); border-color: var(--blue-text); }
+  .filter-btn.active-ap { background: var(--green-bg); color: var(--green-text); border-color: var(--green-text); }
+  .filter-btn.active-all { background: var(--surface); color: var(--text); border-color: var(--border2); font-weight: 600; }
+  .filter-btn.active-status { background: var(--surface2); color: var(--text); border-color: var(--border2); font-weight: 600; }
+
+  .divider { width: 1px; height: 20px; background: var(--border2); margin: 0 4px; }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .cal-dow {
+    background: var(--surface2);
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    padding: 10px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .cal-cell {
+    background: var(--surface);
+    min-height: 110px;
+    padding: 8px 5px 5px;
+    transition: background 0.1s;
+  }
+
+  .cal-cell.other-month {
+    background: var(--surface2);
+  }
+
+  .cal-cell.today {
+    outline: 2px solid var(--today);
+    outline-offset: -2px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .today-label {
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--today);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 2px;
+    display: block;
+  }
+
+  .day-num {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+    border-radius: 50%;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .cal-cell.today .day-num {
+    background: var(--today);
+    color: #fff;
+  }
+
+  .proj-bar {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 6px;
+    margin-bottom: 2px;
+    line-height: 1.3;
+    cursor: pointer;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    transition: opacity 0.1s, filter 0.1s;
+  }
+  .proj-bar:hover { filter: brightness(0.93); }
+  .proj-bar.bar-start { border-radius: 4px 0 0 4px; }
+  .proj-bar.bar-mid   { border-radius: 0; opacity: 0.7; }
+  .proj-bar.bar-end   { border-radius: 0 4px 4px 0; opacity: 0.7; }
+  .proj-bar.bar-solo  { border-radius: 4px; }
+
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .legend-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .legend-label { font-size: 12px; color: var(--text3); }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .legend-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .loading {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text2);
+    font-size: 14px;
+  }
+
+  .loading .spinner {
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--blue-pill);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto 14px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-msg {
+    background: #FCEBEB;
+    color: #791F1F;
+    border: 0.5px solid #F09595;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed;
+    background: var(--surface);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 12px;
+    pointer-events: none;
+    z-index: 9999;
+    display: none;
+    max-width: 240px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  }
+  .tooltip-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .tooltip-row { color: var(--text2); line-height: 1.7; font-size: 12px; }
+  .tooltip-row strong { color: var(--text); font-weight: 500; }
+
+  .project-count {
+    font-size: 12px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="page-title">
+    <h1>Project Calendar</h1>
+    <span class="wgtn-badge">Wellington</span>
+    <span id="projectCount" class="project-count"></span>
+  </div>
+  <div class="header-right">
+    <span class="refresh-info" id="lastUpdated"></span>
+    <button class="btn" onclick="loadData()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      Refresh
+    </button>
+    <button class="btn" onclick="goToday()">Today</button>
+  </div>
+</div>
+
+<div class="main">
+  <div id="errorMsg"></div>
+
+  <div class="controls">
+    <div class="cal-nav">
+      <button class="btn" onclick="changeMonth(-1)">&#8592;</button>
+      <span class="cal-title" id="calTitle"></span>
+      <button class="btn" onclick="changeMonth(1)">&#8594;</button>
+    </div>
+    <div class="filters" id="filters"></div>
+  </div>
+
+  <div id="calContainer">
+    <div class="loading">
+      <div class="spinner"></div>
+      Loading projects from Google Sheets…
+    </div>
+  </div>
+
+  <div class="legend" id="legend"></div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSSFGBvp55fI16GLnJluPx-QFpjrvTeE1Y352V6qDrWq5297ryUxJV5vb6RDkdptghNn03RiGmltdH_/pub?gid=0&single=true&output=csv';
+
+const SM_COLORS = {
+  'BS': { bg:'#B5D4F4', text:'#0C447C', pill:'#185FA5' },
+  'AP': { bg:'#9FE1CB', text:'#085041', pill:'#0F6E56' },
+};
+const FALLBACK_COLORS = [
+  { bg:'#F5C4B3', text:'#712B13', pill:'#993C1D' },
+  { bg:'#F4C0D1', text:'#72243E', pill:'#993556' },
+  { bg:'#FAC775', text:'#633806', pill:'#854F0B' },
+  { bg:'#C0DD97', text:'#27500A', pill:'#3B6D11' },
+  { bg:'#CECBF6', text:'#3C3489', pill:'#534AB7' },
+];
+
+let projects = [];
+let allSMs = [];
+let dynamicSMColors = {};
+let currentYear, currentMonth;
+let activeSM = 'All';
+let activeStatus = 'All';
+
+const today = new Date(); today.setHours(0,0,0,0);
+
+function initMonth() {
+  currentYear = today.getFullYear();
+  currentMonth = today.getMonth();
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(',').map(h => h.replace(/"/g,'').trim());
+  return lines.slice(1).map(line => {
+    const vals = [];
+    let cur = '', inQ = false;
+    for (const ch of line) {
+      if (ch==='"') { inQ=!inQ; }
+      else if (ch===',' && !inQ) { vals.push(cur.trim()); cur=''; }
+      else cur += ch;
+    }
+    vals.push(cur.trim());
+    const obj = {};
+    headers.forEach((h,i) => obj[h] = (vals[i]||'').replace(/"/g,'').trim());
+    return obj;
+  }).filter(r => r['Project Name'] && r['Project Name'].length > 0);
+}
+
+function assignColors() {
+  let fallbackIdx = 0;
+  allSMs.forEach(sm => {
+    if (SM_COLORS[sm]) {
+      dynamicSMColors[sm] = SM_COLORS[sm];
+    } else {
+      dynamicSMColors[sm] = FALLBACK_COLORS[fallbackIdx % FALLBACK_COLORS.length];
+      fallbackIdx++;
+    }
+  });
+}
+
+async function loadData() {
+  document.getElementById('calContainer').innerHTML = '<div class="loading"><div class="spinner"></div>Loading projects from Google Sheets…</div>';
+  document.getElementById('errorMsg').innerHTML = '';
+  document.getElementById('legend').innerHTML = '';
+
+  try {
+    const res = await fetch(SHEET_CSV_URL);
+    if (!res.ok) throw new Error('Could not fetch sheet data');
+    const text = await res.text();
+    const rows = parseCSV(text);
+
+    projects = rows.map(r => {
+      const startRaw = r['Start Date'] || '';
+      const endRaw   = r['End Date']   || '';
+      const sd = new Date(startRaw + 'T00:00:00');
+      const ed = new Date(endRaw   + 'T00:00:00');
+      return {
+        no:     r['Project No.'] || '—',
+        name:   r['Project Name'] || '',
+        start:  startRaw,
+        end:    endRaw,
+        pm:     r['PM'] || '—',
+        sm:     r['SM'] || '—',
+        qs:     r['QS'] || '—',
+        status: r['Status'] || '—',
+        done:   parseFloat(r['% Done'] || 0) * (parseFloat(r['% Done'] || 0) <= 1 ? 100 : 1),
+        startDate: isNaN(sd) ? null : sd,
+        endDate:   isNaN(ed) ? null : ed,
+      };
+    }).filter(p => p.startDate && p.endDate);
+
+    allSMs = [...new Set(projects.map(p=>p.sm).filter(s=>s&&s!=='—'))].sort();
+    assignColors();
+
+    const now = new Date().toLocaleTimeString('en-NZ', {hour:'2-digit', minute:'2-digit'});
+    document.getElementById('lastUpdated').textContent = 'Updated ' + now;
+    document.getElementById('projectCount').textContent = projects.length + ' projects';
+
+    render();
+  } catch(e) {
+    document.getElementById('calContainer').innerHTML = '';
+    document.getElementById('errorMsg').innerHTML = `<div class="error-msg">Could not load data from Google Sheets. Make sure the sheet is published as CSV and the URL is correct.<br><small>${e.message}</small></div>`;
+    console.error(e);
+  }
+}
+
+function goToday() {
+  currentYear = today.getFullYear();
+  currentMonth = today.getMonth();
+  render();
+}
+
+function changeMonth(d) {
+  currentMonth += d;
+  if(currentMonth>11){currentMonth=0;currentYear++;}
+  if(currentMonth<0){currentMonth=11;currentYear--;}
+  render();
+}
+
+function sameDay(a,b) {
+  return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+}
+
+function render() {
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calTitle').textContent = months[currentMonth] + ' ' + currentYear;
+
+  let filtered = projects;
+  if(activeSM !== 'All')     filtered = filtered.filter(p=>p.sm===activeSM);
+  if(activeStatus !== 'All') filtered = filtered.filter(p=>p.status===activeStatus);
+
+  const firstDay = new Date(currentYear, currentMonth, 1);
+  const lastDay  = new Date(currentYear, currentMonth+1, 0);
+  let startDow = firstDay.getDay(); if(startDow===0) startDow=7; startDow--;
+  const totalCells = Math.ceil((startDow + lastDay.getDate())/7)*7;
+
+  let html = '<div class="cal-grid">';
+  const dows = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  dows.forEach(d => html += `<div class="cal-dow">${d}</div>`);
+
+  const cells = [];
+  for(let i=0;i<totalCells;i++){
+    const dayOffset = i - startDow;
+    const cellDate = new Date(currentYear, currentMonth, dayOffset+1);
+    cellDate.setHours(0,0,0,0);
+    cells.push(cellDate);
+  }
+
+  cells.forEach(cellDate => {
+    const isThisMonth = cellDate.getMonth()===currentMonth && cellDate.getFullYear()===currentYear;
+    const isTodayCell = sameDay(cellDate, today);
+    const classes = ['cal-cell', !isThisMonth?'other-month':'', isTodayCell?'today':''].filter(Boolean).join(' ');
+
+    let inner = '';
+    if(isTodayCell) inner += `<span class="today-label">Today</span>`;
+    inner += `<div class="day-num">${cellDate.getDate()}</div>`;
+
+    filtered.forEach((p, pi) => {
+      if(!p.startDate||!p.endDate) return;
+      const sd = new Date(p.startDate); sd.setHours(0,0,0,0);
+      const ed = new Date(p.endDate);   ed.setHours(0,0,0,0);
+      if(cellDate < sd || cellDate > ed) return;
+
+      const isStart = sameDay(cellDate, sd);
+      const isEnd   = sameDay(cellDate, ed);
+      const showLabel = isStart || cellDate.getDay()===1;
+      const barClass = isStart&&isEnd?'bar-solo':isStart?'bar-start':isEnd?'bar-end':'bar-mid';
+      const color = dynamicSMColors[p.sm] || {bg:'#D3D1C7',text:'#444441'};
+      const label = showLabel ? ((p.no!=='—'?p.no+' ':'')+p.name) : '\u00a0';
+      const escapedName = p.name.replace(/'/g,'&#39;').replace(/"/g,'&quot;');
+
+      inner += `<div class="proj-bar ${barClass}"
+        style="background:${color.bg};color:${color.text}"
+        data-proj="${pi}"
+        onmouseenter="showTip(event,${pi})"
+        onmouseleave="hideTip()"
+        onmousemove="moveTip(event)"
+      >${label}</div>`;
+    });
+
+    html += `<div class="${classes}">${inner}</div>`;
+  });
+
+  html += '</div>';
+  document.getElementById('calContainer').innerHTML = html;
+
+  renderFilters();
+  renderLegend(filtered);
+}
+
+function renderFilters() {
+  const f = document.getElementById('filters');
+  let html = '<span class="filter-label">SM:</span>';
+  const smOpts = ['All', ...allSMs];
+  smOpts.forEach(sm => {
+    let cls = 'filter-btn';
+    if(activeSM===sm) cls += sm==='All' ? ' active-all' : (SM_COLORS[sm]?` active-${sm.toLowerCase()}`+' ':' active-all');
+    html += `<button class="${cls}" onclick="setSM('${sm}')">${sm}</button>`;
+  });
+  html += '<div class="divider"></div><span class="filter-label">Status:</span>';
+  ['All','Active','Yet to Start'].forEach(s => {
+    const cls = 'filter-btn' + (activeStatus===s?' active-status':'');
+    html += `<button class="${cls}" onclick="setStatus('${s}')">${s}</button>`;
+  });
+  f.innerHTML = html;
+}
+
+function renderLegend(filtered) {
+  const l = document.getElementById('legend');
+  let html = '<span class="legend-label">SM:</span><div class="legend-group">';
+  allSMs.forEach(sm => {
+    const c = dynamicSMColors[sm] || {bg:'#D3D1C7', text:'#444441', pill:'#5F5E5A'};
+    const count = filtered.filter(p=>p.sm===sm).length;
+    html += `<div class="legend-item">
+      <span class="legend-dot" style="background:${c.bg};outline:1.5px solid ${c.text}40;outline-offset:0"></span>
+      <span style="font-weight:500;color:${c.pill}">${sm}</span>
+      <span style="color:var(--text3)">(${count})</span>
+    </div>`;
+  });
+  html += '</div><span class="legend-label" style="margin-left:8px;">— hover any bar for details</span>';
+  l.innerHTML = html;
+}
+
+function setSM(sm) { activeSM=sm; render(); }
+function setStatus(s) { activeStatus=s; render(); }
+
+const filteredProjects = () => {
+  let f = projects;
+  if(activeSM!=='All') f=f.filter(p=>p.sm===activeSM);
+  if(activeStatus!=='All') f=f.filter(p=>p.status===activeStatus);
+  return f;
+};
+
+function showTip(e, idx) {
+  const p = filteredProjects()[idx];
+  if(!p) return;
+  const c = dynamicSMColors[p.sm] || {pill:'#5F5E5A'};
+  const pct = Number.isFinite(p.done) ? Math.round(p.done)+'%' : '—';
+  const t = document.getElementById('tooltip');
+  t.innerHTML = `
+    <div class="tooltip-name">${p.name}</div>
+    <div class="tooltip-row">Project: <strong>${p.no}</strong></div>
+    <div class="tooltip-row">Status: <strong>${p.status}</strong></div>
+    <div class="tooltip-row">SM: <strong style="color:${c.pill}">${p.sm}</strong> &nbsp;|&nbsp; PM: <strong>${p.pm}</strong> &nbsp;|&nbsp; QS: <strong>${p.qs}</strong></div>
+    <div class="tooltip-row">${p.start} → ${p.end}</div>
+    <div class="tooltip-row">Complete: <strong>${pct}</strong></div>`;
+  t.style.display='block';
+  moveTip(e);
+}
+function moveTip(e) {
+  const t = document.getElementById('tooltip');
+  let x = e.clientX+14, y = e.clientY-10;
+  if(x+250>window.innerWidth) x = e.clientX-254;
+  if(y+160>window.innerHeight) y = e.clientY-164;
+  t.style.left=x+'px'; t.style.top=y+'px';
+}
+function hideTip() { document.getElementById('tooltip').style.display='none'; }
+
+initMonth();
+loadData();
+</script>
+</body>
+</html>
